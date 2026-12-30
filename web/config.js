@@ -4,5 +4,5 @@
 export const CONFIG = {
   supabaseUrl: '',
   supabaseKey: '',
-  vapidPublica: '',
+  vapidPublica: 'BBYajUWqwDEjo_MupsFnEy_L1WAar9IQV2pQMF8GIENAZmEPNrcRF5M8em7vqY-OTMkfU1iwz2K3AGXQq3ei7Ng',
 };
