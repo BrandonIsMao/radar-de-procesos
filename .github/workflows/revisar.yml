@@ -1,0 +1,25 @@
+name: Revisar SECOP y avisar
+on:
+  schedule:
+    - cron: '17 11,14,17,20,23 * * *'  # 6:17, 9:17, 12:17, 15:17 y 18:17 en Colombia
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: revisar
+jobs:
+  revisar:
+    if: vars.AVISOS_ACTIVOS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev
+      - run: npm run revisar
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          APP_URL: ${{ secrets.APP_URL }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
