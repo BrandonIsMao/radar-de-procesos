@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createECDH, randomBytes } from 'node:crypto';
 import { generateVAPIDKeys } from 'web-push';
 import pg from 'pg';
+import { configurarConexion } from '../worker/conexion.js';
 import { crearEnvio, prepararEnvio } from '../worker/envio.js';
 
 test('cifra y firma un aviso con la librería real', async () => {
@@ -16,4 +17,8 @@ test('cifra y firma un aviso con la librería real', async () => {
   assert.ok(d.body.length > 0 && !Buffer.from(d.body).includes('Atenci'));
   assert.equal(typeof crearEnvio(env), 'function');
 });
-test('el cliente de Postgres está disponible', () => assert.equal(typeof pg.Client, 'function'));
+test('la contraseña llega intacta a Postgres aunque tenga símbolos', () => {
+  const clave = 'a%2/b@c:d#e?f)g i';
+  const c = new pg.Client(configurarConexion({ DATABASE_URL: 'postgresql://postgres.ref@ejemplo.test:5432/postgres', DATABASE_PASSWORD: clave }));
+  assert.deepEqual([c.user, c.host, c.port, c.database, c.password], ['postgres.ref', 'ejemplo.test', 5432, 'postgres', clave]);
+});

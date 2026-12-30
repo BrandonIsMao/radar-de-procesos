@@ -22,4 +22,5 @@ jobs:
           VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           APP_URL: ${{ secrets.APP_URL }}
+          DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
           DATABASE_CA: ${{ secrets.DATABASE_CA }}

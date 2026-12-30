@@ -33,7 +33,8 @@ Necesitas una cuenta en GitHub y otra en Supabase.
 3. **`web/config.js`**: escribe la URL del proyecto, la clave pública (`publishable` o `anon`) y la llave pública de avisos. Nunca la clave `secret`/`service_role`.
 4. **GitHub**: sube el proyecto a un repositorio público (Pages es gratis en repositorios públicos). En Settings > Pages elige "GitHub Actions".
 5. **Secretos** en Settings > Secrets and variables > Actions:
-   - `DATABASE_URL`: en Supabase, Connect > Session pooler, con tu contraseña de la base
+   - `DATABASE_URL`: en Supabase, Connect > Session pooler, quitando `:[YOUR-DATABASE-PASSWORD]`
+   - `DATABASE_PASSWORD`: la contraseña de la base
    - `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`
    - `APP_URL`: la dirección https de tu web
    - `DATABASE_CA` (recomendado): el certificado de Supabase en Database > Settings > SSL, para verificar la conexión
