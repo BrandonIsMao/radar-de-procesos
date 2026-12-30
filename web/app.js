@@ -1,5 +1,5 @@
 import { AREAS, DEPARTAMENTOS } from './catalogo.js';
-import { mejorCoincidencia, normalizar, prepararProceso, puntuarArea } from './motor.js';
+import { consejos, mejorCoincidencia, normalizar, prepararProceso, puntuarArea } from './motor.js';
 import { BUSCADOR_PUBLICO } from './secop.js';
 import { crearAlmacen } from './almacen.js';
 import { CONFIG } from './config.js';
@@ -130,7 +130,7 @@ function alertas() {
   return `<header><h1>Alertas</h1><p class="sub">Cada alerta describe un tipo de proceso que te interesa.</p></header>
   <ul class="alertas">${E.alertas.map((a) => {
     const n = E.procesos.filter((p) => mejorCoincidencia(p, [a])).length;
-    return `<li><a href="#alerta/${esc(a.id)}"><h3>${esc(a.nombre)}</h3><p>${esc([...a.areas.map((x) => AREAS.find((y) => y.id === x)?.nombre).filter(Boolean), ...a.palabras.map((x) => `“${x}”`)].join(' · '))}</p><p class="sub">${a.activa ? `${n} procesos abiertos` : 'En pausa'}</p></a></li>`; }).join('')}</ul>
+    return `<li><a href="#alerta/${esc(a.id)}"><h3>${esc(a.nombre)}</h3><p>${esc([...a.areas.map((x) => AREAS.find((y) => y.id === x)?.nombre).filter(Boolean), ...a.palabras.map((x) => `“${x}”`)].join(' · '))}</p><p class="sub">${a.activa ? `${n} procesos abiertos` : 'En pausa'}</p>${consejos(a).length ? '<p class="frescura atraso">Esta alerta se puede mejorar. Tócala para ver cómo.</p>' : ''}</a></li>`; }).join('')}</ul>
   <a class="boton ancho" href="#alerta/nueva">Nueva alerta</a>`;
 }
 const enLista = (t) => [...new Set(String(t).split(/[,\n]/).map((x) => x.trim().slice(0, 60)).filter((x) => normalizar(x)))].slice(0, 40);
@@ -146,19 +146,21 @@ function editorAlerta(id) {
   const miles = (n) => (n ? new Intl.NumberFormat('es-CO').format(n) : '');
   return `<form id="alerta" data-id="${esc(a.id ?? '')}"><button type="button" class="volver" data-accion="volver">← Volver</button><h1>${a.id ? 'Editar alerta' : 'Nueva alerta'}</h1>
   <fieldset><legend>Áreas</legend><div class="chips">${casillas('areas', AREAS.map((x) => [x.id, x.nombre]), a.areas)}</div></fieldset>
-  <label class="campo">Palabras que buscas<textarea name="palabras" rows="2" placeholder="modelado BIM, cubierta, escenario deportivo">${esc(a.palabras.join(', '))}</textarea><small>Sepáralas con comas. Pesan más que las áreas.</small></label>
-  <label class="campo">Palabras que descartan<textarea name="excluir" rows="2" placeholder="interventoría, arrendamiento">${esc(a.excluir.join(', '))}</textarea><small>Si el proceso contiene alguna, no aparece.</small></label>
+  <label class="campo">Palabras que buscas<textarea name="palabras" rows="2" placeholder="modelado BIM, cubierta, escenario deportivo">${esc(a.palabras.join(', '))}</textarea><small>Opcional. Sepáralas con comas y usa frases concretas; las áreas ya incluyen sus palabras más comunes.</small></label>
+  <label class="campo">Palabras que descartan<textarea name="excluir" rows="2" placeholder="Opcional">${esc(a.excluir.join(', '))}</textarea><small>Escribe aquí solo lo que NO quieres ver. Si un proceso contiene alguna, se oculta.</small></label>
   <fieldset><legend>Qué tan exigente</legend>${nivel('estricto', 'Estricto', 'Solo coincidencias muy claras')}${nivel('equilibrado', 'Equilibrado', 'Recomendado para empezar')}${nivel('amplio', 'Amplio', 'Incluye las que solo coinciden por código')}</fieldset>
   <details ${a.departamentos.length ? 'open' : ''}><summary>Departamentos: ${a.departamentos.length || 'todos'}</summary><div class="chips">${casillas('departamentos', DEPARTAMENTOS.map((d) => [d, d]), a.departamentos)}</div></details>
   <div class="dos"><label class="campo">Valor mínimo (COP)<input name="valor_min" inputmode="numeric" value="${miles(a.valor_min)}"></label><label class="campo">Valor máximo (COP)<input name="valor_max" inputmode="numeric" value="${miles(a.valor_max)}"></label></div>
   <label class="campo">Nombre de la alerta<input name="nombre" maxlength="80" value="${esc(a.nombre)}" placeholder="Opcional"></label>
   <label class="interruptor"><input type="checkbox" name="activa" ${a.activa ? 'checked' : ''}> Alerta activa</label>
+  <div id="consejos" role="status"></div>
   <div class="pie"><output id="conteo"></output><button class="boton">Guardar alerta</button></div>
   ${a.id ? '<button type="button" class="enlace peligro" data-accion="borrar-alerta">Eliminar alerta</button>' : ''}</form>`;
 }
 function contar() {
   const f = $('#alerta'); if (!f) return;
-  const a = leerAlerta(f);
+  const a = leerAlerta(f), cs = consejos(a).map((c) => `<p class="frescura atraso">${esc(c)}</p>`).join('');
+  if ($('#consejos').innerHTML !== cs) $('#consejos').innerHTML = cs;
   $('#conteo').textContent = a.areas.length || a.palabras.length ? `${E.procesos.filter((p) => mejorCoincidencia(p, [{ ...a, activa: true }])).length} abiertos hoy` : 'Elige un área o palabra';
 }
 

@@ -2,7 +2,7 @@
 import { AREAS } from './catalogo.js';
 
 export const NIVELES = { estricto: 75, equilibrado: 45, amplio: 25 };
-const PUNTOS = { palabraTitulo: 90, palabraDescripcion: 75, terminoTitulo: 60, terminoDescripcion: 45, codigoPrincipal: 30, codigoAdicional: 10, extra: 10 };
+const PUNTOS = { palabraTitulo: 90, palabraDescripcion: 75, palabraGenerica: 20, terminoTitulo: 60, terminoDescripcion: 45, codigoPrincipal: 30, codigoAdicional: 10, extra: 10 };
 
 export const normalizar = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -20,6 +20,22 @@ function comoEnTexto(original, termino) {
     if (contiene(` ${normalizar(trozo)} `, termino)) return trozo.toLowerCase();
   }
   return termino;
+}
+
+// Aparecen en contratos de cualquier tema: solas no dicen de qué trata el proceso.
+const GENERICAS = new Set('suministro suministrar desarrollo desarrollar sistema servicio prestacion adquisicion adquirir compra contrato contratar contratacion proyecto programa gestion apoyo ejecucion realizar implementacion fortalecimiento mantenimiento instalacion operacion administracion actividad proceso municipio entidad equipo elemento material obra dotacion asesoria integral general tecnico tecnica profesional publico publica de del la el los las y para en con por a'.split(' '));
+export const esGenerica = (t) => normalizar(t).split(' ').every((p) => GENERICAS.has(p) || GENERICAS.has(p.replace(/s$/, '')) || GENERICAS.has(p.replace(/es$/, '')));
+
+// Problemas de una alerta que la persona debería conocer, en lenguaje llano.
+export function consejos(a) {
+  const xs = [], excluir = a.excluir ?? [];
+  for (const e of excluir) {
+    if ((a.palabras ?? []).some((p) => contiene(` ${normalizar(p)} `, e))) xs.push(`Buscas y descartas “${e}” a la vez: no aparecerá ningún proceso con esa palabra.`);
+    else { const area = (a.areas ?? []).map((id) => areaPorId.get(id)).find((x) => x?.terminos.includes(normalizar(e))); if (area) xs.push(`Descartas “${e}”, que es propia del área ${area.nombre}: ocultará muchos de sus procesos.`); }
+  }
+  const g = (a.palabras ?? []).filter(esGenerica);
+  if (g.length) xs.push(`${g.map((x) => `“${x}”`).join(', ')}: ${g.length > 1 ? 'son palabras muy comunes y solas no bastan' : 'es una palabra muy común y sola no basta'} para mostrar un proceso. Usa frases, como “suministro de computadores”.`);
+  return xs;
 }
 
 const areaPorId = new Map(AREAS.map((a) => [a.id, a]));
@@ -57,16 +73,18 @@ export function evaluar(p, alerta, txt = prepararProceso(p)) {
 
   const hallazgos = [];
   for (const t of alerta.palabras ?? []) {
-    if (contiene(txt.titulo, t)) hallazgos.push({ puntos: PUNTOS.palabraTitulo, motivo: `Tu palabra “${t}”` });
+    if (esGenerica(t)) { if (contiene(txt.titulo, t) || contiene(txt.descripcion, t)) hallazgos.push({ puntos: PUNTOS.palabraGenerica, motivo: `Tu palabra “${t}”`, generica: true }); }
+    else if (contiene(txt.titulo, t)) hallazgos.push({ puntos: PUNTOS.palabraTitulo, motivo: `Tu palabra “${t}”` });
     else if (contiene(txt.descripcion, t)) hallazgos.push({ puntos: PUNTOS.palabraDescripcion, motivo: `Tu palabra “${t}”` });
   }
   for (const id of alerta.areas ?? []) {
     const h = areaPorId.has(id) && puntuarArea(areaPorId.get(id), txt);
     if (h) hallazgos.push(h);
   }
-  if (!hallazgos.length) return null;
+  // Lo genérico solo refuerza otra coincidencia; nunca basta por sí mismo.
+  if (!hallazgos.some((h) => !h.generica)) return null;
   hallazgos.sort((a, b) => b.puntos - a.puntos);
-  const puntaje = Math.min(100, hallazgos[0].puntos + (hallazgos.length - 1) * PUNTOS.extra);
+  const puntaje = Math.min(100, hallazgos[0].puntos + (hallazgos.filter((h) => !h.generica).length - 1) * PUNTOS.extra);
   if (puntaje < (NIVELES[alerta.nivel] ?? NIVELES.equilibrado)) return null;
   return { puntaje, motivos: hallazgos.slice(0, 3).map((h) => h.motivo) };
 }

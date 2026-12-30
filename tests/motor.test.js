@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluar } from '../web/motor.js';
+import { consejos, evaluar } from '../web/motor.js';
 import { convertir, unificar, ahoraColombia } from '../web/secop.js';
 
 const p = (titulo, codigo = '', mas = {}) => ({ titulo, descripcion: titulo, codigo, codigos: [], departamento: 'Boyacá', valor: 100, ...mas });
@@ -25,6 +25,17 @@ test('compara palabras completas, sin tildes y con plural', () => {
   assert.ok(evaluar(p('Construcción de puentes'), a({ palabras: ['Puénte'] })));
 });
 test('el motivo conserva las tildes', () => assert.match(evaluar(p('ADECUACIÓN de sede'), a({ areas: ['obra'] })).motivos[0], /“adecuación”/));
+test('una palabra genérica no basta, una frase concreta sí', () => {
+  const x = p('Suministro de combustible de aviación');
+  assert.equal(evaluar(x, a({ palabras: ['suministro', 'sistema'], nivel: 'amplio' })), null);
+  assert.ok(evaluar(x, a({ palabras: ['suministro de combustible'] })));
+  assert.ok(evaluar(p('Suministro de computadores'), a({ palabras: ['suministro'], areas: ['hardware'] })));
+});
+test('avisa de contradicciones y palabras genéricas', () => {
+  assert.equal(consejos(a({ palabras: ['Interventoría', 'suministro'], excluir: ['interventoría'] })).length, 2);
+  assert.match(consejos(a({ areas: ['software'], excluir: ['Software'] }))[0], /propia del área/);
+  assert.deepEqual(consejos(a({ areas: ['software'], palabras: ['modelado BIM'], excluir: ['arriendo'] })), []);
+});
 test('respeta exclusiones, departamento y presupuesto', () => {
   const x = p('Construcción de cubierta');
   assert.ok(evaluar(x, a({ palabras: ['cubierta'] })));

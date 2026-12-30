@@ -29,6 +29,8 @@ export async function revisar({ db, procesos, hasta, enviar, registro = console.
       const r = mejorCoincidencia(p, suyas);
       if (r) nuevos.push({ usuario, proceso: p.id, fase: p.fase, puntaje: r.puntaje, motivos: r.motivos });
     }
+  // Lo pendiente se recalcula: si la persona corrigió su alerta, no recibe lo que ya no encaja.
+  await db.query('delete from public.avisos where enviado is null');
   await db.query(`insert into public.avisos(usuario, proceso, fase, puntaje, motivos)
     select usuario, proceso, fase, puntaje, motivos from jsonb_to_recordset($1::jsonb) as x(usuario uuid, proceso text, fase text, puntaje int, motivos text[])
     on conflict do nothing`, [JSON.stringify(nuevos)]);

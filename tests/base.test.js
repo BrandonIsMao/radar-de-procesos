@@ -68,6 +68,14 @@ test('si el envío falla se reintenta; si el dispositivo ya no existe se borra',
   error = null;
   assert.equal((await db.query('select * from dispositivos')).rows.length, 0);
 });
+test('al corregir la alerta desaparece lo pendiente que ya no encaja', async () => {
+  await correr([proc('P9', 'Puente E')]);
+  const pendientes = async () => (await db.query('select proceso from avisos where enviado is null')).rows.map((r) => r.proceso);
+  assert.deepEqual(await pendientes(), ['P9']);
+  await como(ANA, "update alertas set palabras = '{tunel}'");
+  await correr([proc('P9', 'Puente E')]);
+  assert.deepEqual(await pendientes(), []);
+});
 test('una respuesta vacía de SECOP no borra la base', async () => {
   await assert.rejects(correr([]));
   assert.ok((await db.query('select * from procesos where abierto')).rows.length > 0);

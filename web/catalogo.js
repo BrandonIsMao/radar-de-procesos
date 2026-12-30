@@ -47,7 +47,7 @@ export const AREAS = [
     terminos: ['reforestacion', 'restauracion ecologica', 'restauracion', 'residuos solidos', 'residuos peligrosos', 'gestion ambiental', 'conservacion de areas', 'recurso hidrico', 'cuenca hidrografica', 'conectividad hidrologica', 'dragado', 'gestion del riesgo', 'cambio climatico', 'plan de manejo ambiental', 'psmv'],
     noSi: ['interventoria', 'restauracion de fachada'] },
   { id: 'energia', nombre: 'Energía e instalaciones eléctricas', unspsc: ['2611', '2612', '3912', '3911', '7315', '831018'],
-    terminos: ['alumbrado publico', 'energia solar', 'paneles solares', 'fotovoltaico', 'fotovoltaica', 'redes electricas', 'instalaciones electricas', 'subestacion', 'planta electrica', 'plantas electricas', 'electrificacion', 'luminarias', 'media tension', 'baja tension'],
+    terminos: ['alumbrado publico', 'energia solar', 'paneles solares', 'fotovoltaico', 'fotovoltaica', 'redes electricas', 'instalaciones electricas', 'subestacion electrica', 'subestaciones electricas', 'planta electrica', 'plantas electricas', 'electrificacion', 'luminarias', 'media tension', 'baja tension'],
     noSi: ['interventoria'] },
   { id: 'dotacion', nombre: 'Dotación, uniformes y calzado', unspsc: ['5310', '5311', '4618'],
     terminos: ['uniformes', 'vestuario', 'calzado', 'vestido y calzado', 'elementos de proteccion personal', 'prendas de vestir', 'vestido de labor'] },

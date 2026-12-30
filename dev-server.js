@@ -12,7 +12,8 @@ createServer(async (req, res) => {
     const ruta = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const archivo = normalize(join(raiz, ruta.endsWith('/') ? ruta + 'index.html' : ruta));
     if (!archivo.startsWith(raiz + sep)) throw new Error('fuera de la carpeta');
-    const datos = await readFile(archivo);
+    // En local siempre se usa el modo prueba, para no tocar las cuentas reales.
+    const datos = ruta === '/config.js' ? "export const CONFIG = { supabaseUrl: '', supabaseKey: '', vapidPublica: '' };" : await readFile(archivo);
     res.writeHead(200, { 'content-type': `${tipos[extname(archivo)] ?? 'application/octet-stream'}; charset=utf-8`, 'cache-control': 'no-store' });
     res.end(datos);
   } catch {
